@@ -1,0 +1,44 @@
+etapa,item,valor
+descarga,archivo_2025-Ingreso-Recaudado-Diario.csv,2025-Ingreso-Recaudado-Diario.csv
+descarga,md5_2025-Ingreso-Recaudado-Diario.csv,226c9755030eb230f2deb3efccce8e07
+descarga,fecha_2025-Ingreso-Recaudado-Diario.csv,2026-11-17 15:47
+descarga,archivo_2025-Gasto-Devengado-Mensual.csv,2025-Gasto-Devengado-Mensual.csv
+descarga,md5_2025-Gasto-Devengado-Mensual.csv,a8707b9a5b2be0f4b083e0d1a8bd34ab
+descarga,fecha_2025-Gasto-Devengado-Mensual.csv,2026-11-17 15:47
+ingreso,filas_pais,192521
+ingreso,valores_no_utf8_en_muestra,0
+ingreso,filas_cusco,13824
+ingreso,filas_duplicadas,0
+ingreso,columna_monto,monto_recaudado_anual
+ingreso,monto_na,0
+ingreso,monto_negativo,142
+ingreso,monto_cero,5644
+gasto,filas_pais,2807176
+gasto,valores_no_utf8_en_muestra,0
+gasto,columnas_monto,monto_pim / monto_devengado_anual
+gasto,filas_cusco,214035
+gasto,filas_duplicadas,31622
+gasto,pim_na,0
+gasto,dev_na,0
+gasto,dev_negativo,4
+gasto,filas_inv_proy,59764
+gasto,filas_inv_g26,64264
+cruce,ubigeos_ingreso_sin_poblacion,0
+panel,n_pim_inv_cero,0
+panel,n_ejec_inv_mayor1,0
+panel,n_atip_financ_pc,0
+panel,n_atip_canon_pc,1
+panel,n_atip_pim_inv_pc,0
+panel,n_atip_ejec_inv,3
+panel,n_municipalidades,116
+panel,n_sin_ingresos,0
+panel,n_sin_gasto,0
+panel,n_sin_poblacion,0
+panel,n_con_canon,116
+poblacion,fuente,data_raw/6894980-peru-poblacion-total-proyectada-al-30-de-junio-de-cada-ano-segun-departamento-provincia-y-distrito-2018-2026.xlsx
+poblacion,md5,9e864c944093ee1bc6cc49d2da3ea198
+poblacion,anio,2025
+poblacion,total_anterior,1328614
+poblacion,total_habitantes,1406165
+poblacion,n_distritos,116
+poblacion,nota,Correccion: seleccionar el encabezado 2025; no extraer numeros de texto.

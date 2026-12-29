@@ -1,0 +1,4 @@
+contraste,grupo_1,n_1,media_1,grupo_2,n_2,media_2,diferencia_medias,estadistico_t,p_valor_t_welch,p_valor_mann_whitney
+Ejecucion: Distrital vs Provincial,Provincial,13,0.786218182032633,Distrital,103,0.8336822474204534,-0.04746406538782033,-1.0459866983072141,0.3136691288948121,0.3767220207446526
+Ejecucion: Alto Canon pc vs Bajo Canon pc (H1),Bajo Canon per capita (< Mediana),58,0.8222677869291684,Alto Canon per capita (>= Mediana),58,0.8344582104972269,-0.01219042356805855,-0.5350438490114205,0.5936801653526006,0.788852860363825
+Ejecucion: Alta Autonomia vs Baja Autonomia (H2),Alta Autonomia Fiscal (>= Mediana),58,0.8351318258420248,Baja Autonomia Fiscal (< Mediana),58,0.8215941715843704,0.013537654257654408,0.5943485692378179,0.5534672103087708,0.49528633287506096

@@ -1,0 +1,4 @@
+"modelo","RMSE","MAPE"
+"Holt-Winters aditivo",58.955712791015,33.5913401104731
+"Tendencia + dummies",53.2319186249549,45.8366084722817
+"Ingenuo estacional",68.5735614747647,33.3113975886939

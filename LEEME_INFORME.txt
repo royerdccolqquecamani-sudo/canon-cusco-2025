@@ -1,0 +1,7 @@
+INFORME FINAL QUARTO
+1. Desde el proyecto RStudio, ejecuta unzip(file.choose(), exdir=getwd()) y selecciona este ZIP.
+2. Abre Informe_Final_Canon_Cusco.qmd desde la raiz del proyecto.
+3. Haz clic en Render (formato HTML).
+4. El resultado previsto es Informe_Final_Canon_Cusco.html, con recursos incrustados.
+5. El informe lee las tablas y las nueve figuras generadas por los scripts; no vuelve a descargar el MEF.
+6. Si aparece un error, envia el mensaje de la consola. La preparacion no incluye ejecucion local de Quarto/R porque este entorno no dispone de ambos programas.

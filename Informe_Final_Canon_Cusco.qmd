@@ -1,0 +1,480 @@
+---
+title: "Canon y ejecución de la inversión pública municipal en Cusco"
+subtitle: "Análisis empírico del año fiscal 2025 y ejercicio de pronóstico para 2026"
+author:
+  - "Ccolqque Camani Royerd"
+  - "Pazsoldan Huarilloclla Joset"
+  - "Tacuri Huaman Alejo Josue"
+lang: es
+format:
+  html:
+    theme: cosmo
+    css: informe_estilos.css
+    toc: true
+    toc-title: "Contenido"
+    toc-location: left
+    number-sections: true
+    embed-resources: true
+    fig-align: center
+    fig-width: 10
+    fig-height: 6
+    df-print: kable
+execute:
+  echo: false
+  warning: false
+  message: false
+  error: false
+---
+
+```{r}
+#| label: setup
+# Las tablas y figuras se generan con los scripts del proyecto.
+# Este informe lee sus resultados; no vuelve a descargar o reprocesar el MEF.
+if (!requireNamespace("knitr", quietly = TRUE)) stop("Instalar el paquete knitr.")
+leer <- function(n) {
+  ruta <- file.path("outputs", "tablas", n)
+  if (!file.exists(ruta)) stop("Falta: ", ruta, ". Ejecuta el script correspondiente en RStudio.")
+  read.csv(ruta, check.names = FALSE, stringsAsFactors = FALSE, encoding = "UTF-8")
+}
+figura <- function(n) {
+  ruta <- file.path("outputs", "figuras", n)
+  if(!file.exists(ruta)) stop("Falta el gráfico: ", ruta)
+  knitr::include_graphics(ruta)
+}
+num <- function(x, d=2) formatC(x, digits=d, format="f", big.mark=" ", decimal.mark=".")
+pct <- function(x, d=2) paste0(num(100*x,d),"%")
+millon <- function(x,d=2) num(x/1e6,d)
+pval <- function(x) ifelse(x < .0001, "<0.0001", num(x,4))
+tabla <- function(x, titulo) knitr::kable(x, caption=titulo, align=c("l",rep("r",ncol(x)-1)),
+                                            escape=TRUE, row.names=FALSE)
+panel <- read.csv("data_clean/panel_municipal_cusco_2025.csv", 
+                 colClasses=c(ubigeo="character"), check.names=FALSE)
+serie <- read.csv("data_clean/serie_inversion_cusco_2015_2025.csv", 
+                 check.names=FALSE)
+serie$fecha <- as.Date(serie$fecha)
+stopifnot(nrow(panel)==116L, sum(panel$poblacion)==1406165,
+          !anyDuplicated(panel$ubigeo), nrow(serie)==132L,
+          !anyNA(serie$inversion_millones) && !anyDuplicated(serie$fecha))
+canon <- leer("01_participacion_tipo_canon.csv")
+fuente <- leer("02_participacion_fuentes_fin.csv")
+desc <- leer("03_tablero_indicadores_gini.csv")
+test <- leer("04_pruebas_hipotesis.csv")
+mod <- leer("05_modelos_ols_robustos.csv")
+prov <- leer("07_ejecucion_provincial.csv")
+nac <- leer("08_comparacion_cusco_nacional.csv")
+eval25 <- leer("10_evaluacion_pronostico_2025.csv")
+comp <- leer("11_comparacion_modelos.csv")
+mensual <- leer("12_pronostico_mensual_2026.csv")
+trim <- leer("13_pronostico_trimestral_2026.csv")
+stopifnot(nrow(prov)==13L, nrow(mensual)==12L, nrow(trim)==4L, nrow(eval25)==12L)
+cusco <- nac[nac$ambito=="Cusco", ]
+peru <- nac[nac$ambito=="Peru", ]
+resto <- nac[nac$ambito=="Resto del Peru", ]
+stopifnot(nrow(cusco)==1L,nrow(peru)==1L,nrow(resto)==1L)
+top <- prov[which.max(prov$tasa_ejecucion), ]
+bajo <- prov[which.min(prov$tasa_ejecucion), ]
+m1 <- mod[mod$modelo=="M1: Simple (H1)" & mod$termino=="log1p_canon_reg_pc", ]
+m2 <- mod[mod$modelo=="M2: Multiple Controles (H1)" & mod$termino=="log1p_canon_reg_pc", ]
+m3 <- mod[mod$modelo=="M3: Interaccion Gestion (H2)" &
+          mod$termino=="log1p_canon_reg_pc:autonomia_fiscal", ]
+stopifnot(nrow(m1)==1L,nrow(m2)==1L,nrow(m3)==1L)
+gini_pc <- desc$coef_gini[desc$variable=="canon_reg_pc"]
+gini_total <- desc$coef_gini[desc$variable=="canon_mas_regalia"]
+gini_ejec <- desc$coef_gini[desc$variable=="ejec_inv"]
+hw <- comp[comp$modelo=="Holt-Winters aditivo", ]
+dummy <- comp[comp$modelo=="Tendencia + dummies", ]
+ingenuo <- comp[comp$modelo=="Ingenuo estacional", ]
+total26 <- sum(trim$modelo_principal)
+totalhw <- sum(trim$holt_winters)
+total25 <- sum(serie$inversion_millones[format(serie$fecha,"%Y")=="2025"])
+var26 <- 100*(total26/total25-1)
+```
+
+::: {.institution}
+**Universidad Nacional de San Antonio Abad del Cusco**  
+Facultad de Economía · Informe final de investigación aplicada  
+Ámbito: región Cusco | Datos administrativos 2025
+:::
+
+# Resumen ejecutivo
+
+La recepción de recursos por canon y regalías constituye una fuente importante de financiamiento municipal; sin embargo, disponer de presupuesto no garantiza que la inversión pública se ejecute oportunamente. Este estudio analiza la relación entre el canon, la capacidad de gestión aproximada por indicadores fiscales y la ejecución de proyectos municipales en Cusco durante 2025. Se complementa el corte transversal con un ejercicio de pronóstico de inversión pública municipal a partir de la serie mensual del Banco Central de Reserva del Perú.
+
+:::: {.kpi-grid}
+::: {.kpi}
+[Municipalidades]{.kpi-label}
+
+[`r nrow(panel)`]{.kpi-value}
+
+13 provincias; `r num(sum(panel$poblacion),0)` habitantes proyectados.
+:::
+::: {.kpi}
+[Ejecución global de Cusco]{.kpi-label}
+
+[`r pct(cusco$ejecucion_global)`]{.kpi-value}
+
+Frente a `r pct(peru$ejecucion_global)` del total nacional.
+:::
+::: {.kpi}
+[Gini del canon y regalías per cápita]{.kpi-label}
+
+[`r num(gini_pc,4)`]{.kpi-value}
+
+Desigualdad entre unidades municipales.
+:::
+::: {.kpi}
+[Pronóstico 2026]{.kpi-label}
+
+[S/ `r num(total26,0)` M]{.kpi-value}
+
+Modelo de tendencia y estacionalidad; corte diciembre de 2025.
+:::
+::::
+
+La brecha de ejecución agregada respecto del Perú es de **`r num(cusco$diferencia_pp_vs_peru)` puntos porcentuales**. El análisis econométrico muestra asociaciones que dependen de los controles y de la interacción con los indicadores de gestión. No constituye una identificación causal del impacto del canon.
+
+# Planteamiento económico
+
+## Pregunta, objetivos e hipótesis
+
+**Pregunta:** ¿Cómo se relacionaron las transferencias por canon con la ejecución del gasto de inversión pública de las municipalidades de Cusco durante 2025 y en qué medida la capacidad de gestión condicionó dicha asociación?
+
+**Objetivo general:** evaluar la relación entre financiamiento por canon, gestión presupuestaria y ejecución municipal, identificar desigualdades territoriales y explorar la dinámica temporal de la inversión pública.
+
+Objetivos específicos:
+
+- Medir las transferencias por canon y regalías y su distribución entre municipalidades.
+- Comparar la ejecución de proyectos por provincia y respecto del promedio nacional.
+- Examinar la relación entre canon per cápita, indicadores de gestión y ejecución a través de modelos lineales.
+- Evaluar modelos de pronóstico con datos fuera de muestra y proyectar la inversión municipal de 2026 desde un corte en diciembre de 2025.
+
+**H1.** Un mayor canon per cápita se asocia con una menor ejecución de inversión, bajo la hipótesis de restricciones de gestión.
+
+**H2.** Una mayor capacidad de gestión atenúa esa relación. La autonomía fiscal se utiliza como aproximación de dicha capacidad.
+
+# Datos y metodología
+
+## Fuentes y unidad de análisis
+
+| Fuente | Periodo | Uso |
+|---|---|---|
+| MEF, Datos Abiertos: ingreso recaudado | 2025 | Canon, regalías y fuentes de financiamiento. |
+| MEF, Datos Abiertos: gasto devengado mensual | 2025 | PIM, devengado, proyectos y ejecución presupuestaria. |
+| INEI, población distrital proyectada al 30 de junio | 2018–2026; se usa 2025 | Indicadores por habitante y ponderación demográfica. |
+| INEI, geometrías referenciales vía paquete geoperu | Versión registrada al descargar | Representación de las 13 provincias. |
+| BCRPData, serie RD14125DM | mensual, 2015–2025 | Inversión bruta fija de los gobiernos locales de Cusco. |
+
+La base transversal comprende las 116 municipalidades identificadas por UBIGEO en Cusco. Se agregan los registros por unidad municipal, separando el contexto del Gobierno Regional. Es un registro administrativo, no una muestra aleatoria de hogares; por ello no corresponde utilizar factores de expansión de una encuesta compleja. Para promedios municipales se usa peso unitario; las medias ponderadas por población responden a otra pregunta descriptiva.
+
+## Depuración y consistencia
+
+Se vincularon ingresos, gastos y población por código UBIGEO, conservando los códigos con seis dígitos y el prefijo regional 08. Se diferenciaron montos, tasas y variables per cápita. Las tasas con PIM nulo no se definen; se identificaron valores atípicos y se conservaron los registros válidos.
+
+En la consolidación final se corrigió la lectura del encabezado de población del Excel del INEI: se seleccionó explícitamente el año 2025, evitando leer 2018 o interpretar texto de creación distrital como población. Se volvieron a estimar los indicadores per cápita y los modelos. Los montos del MEF y las tasas de ejecución no se modificaron por esta corrección.
+
+La revisión del archivo completo de gasto identificó que las 31 622 repeticiones reportadas surgen de la selección de un subconjunto de columnas, sin filas completas idénticas en los registros revisados de Cusco. Se conservaron las filas porque pueden corresponder a dimensiones presupuestarias no seleccionadas.
+
+## Variables y especificación
+
+La variable dependiente es:
+
+$$
+Ejec_i=\frac{Devengado_i^{proyectos}}{PIM_i^{proyectos}}.
+$$
+
+El indicador principal de financiamiento es el canon más las regalías mineras por habitante:
+
+$$
+CanonPC_i=\frac{Canon_i+Regalías_i}{Población_i}.
+$$
+
+La autonomía fiscal se define como recursos directamente recaudados sobre el total de ingresos recaudados. También se incorporan recaudación propia per cápita, ejecución corriente, tamaño de cartera, población, tipo municipal y PIM de inversión per cápita. Los montos se expresan en soles corrientes de 2025; el logaritmo del canon per cápita se calcula con la transformación $\ln(1+CanonPC_i)$.
+
+El modelo con interacción incluye:
+
+$$
+Ejec_i=\beta_0+\beta_1\ln(1+CanonPC_i)+\beta_2Autonomía_i
++\beta_3\ln(1+CanonPC_i)\times Autonomía_i
++\boldsymbol{\gamma}'\mathbf{X}_i+\varepsilon_i.
+$$
+
+Se estiman modelos de mínimos cuadrados ordinarios con errores estándar robustos HC1. La robustez frente a la definición de inversión se analiza usando la genérica 2.6. Los errores robustos permiten contemplar heterocedasticidad, no corrigen automáticamente endogeneidad, dependencia espacial ni otras fuentes de sesgo.
+
+# Indicadores y análisis territorial
+
+## Financiamiento por canon
+
+```{r}
+#| label: tbl-canon
+tabla(data.frame(
+  "Tipo"=canon$tipo_canon,
+  "Monto (millones S/)"=millon(canon$monto_soles),
+  "Participación"=paste0(num(canon$participacion_pct),"%"),
+  check.names=FALSE
+), "Composición del rubro canon y regalías, 2025.")
+```
+
+```{r}
+#| label: fig-canon
+#| fig-cap: "Participación por tipo de canon, regalías y otros conceptos del rubro 18."
+figura("fig2_composicion_canon_cusco.png")
+```
+
+```{r}
+#| label: tbl-descriptivos
+sel <- match(c("ejec_inv","canon_reg_pc","share_canon","autonomia_fiscal",
+               "rdr_pc","ejec_corriente","n_proyectos","pim_inv_pc"),desc$variable)
+nom <- c("Ejecución de inversión (%)","Canon y regalías per cápita (S/)",
+         "Participación del canon (%)","Autonomía fiscal (%)",
+         "Recursos directamente recaudados per cápita (S/)",
+         "Ejecución del gasto corriente (%)","Número de proyectos",
+         "PIM de inversión por habitante (S/)")
+d <- desc[sel,]
+prop <- d$variable %in% c("ejec_inv","share_canon","autonomia_fiscal","ejec_corriente")
+form <- function(x) ifelse(prop,pct(x),num(x))
+tabla(data.frame("Indicador"=nom,
+                 "Media municipal"=form(d$media_censal_peso1),
+                 "Media ponderada por población"=form(d$media_pond_poblacion),
+                 "Mediana"=form(d$mediana_p50),check.names=FALSE),
+      "Indicadores descriptivos municipales. Peso unitario y ponderación poblacional.")
+```
+
+### Fuentes de financiamiento municipal
+
+```{r}
+local <- fuente[fuente$nivel_gob=="Local",]
+tabla(data.frame(
+ "Fuente"=gsub("_"," ", local$fuente_fin),
+ "Ingreso recaudado (millones S/)"=millon(local$monto_recaudado_soles),
+ "Participación"=paste0(num(local$participacion_recaudado_pct),"%"),
+ check.names=FALSE),
+ "Composición del ingreso recaudado de gobiernos locales de Cusco.")
+```
+
+## Comparación con el Perú
+
+La medida agregada territorial pondera implícitamente cada entidad por su presupuesto:
+
+$$
+Ejec_{territorio}=\frac{\sum_i Devengado_i}{\sum_i PIM_i}.
+$$
+
+No debe confundirse con la media simple de los porcentajes de ejecución de las municipalidades.
+
+```{r}
+tabla(data.frame("Ámbito"=nac$ambito,"Municipalidades"=nac$n_municipalidades,
+                 "PIM (millones S/)"=millon(nac$pim_soles),
+                 "Devengado (millones S/)"=millon(nac$devengado_soles),
+                 "Ejecución agregada"=pct(nac$ejecucion_global),
+                 "Media municipal"=pct(nac$promedio_municipal),
+                 "Diferencia frente a Perú (pp)"=num(nac$diferencia_pp_vs_peru),
+                 check.names=FALSE),
+      "Comparación de inversión en proyectos de gobiernos locales, 2025.")
+```
+
+```{r}
+#| label: fig-nacional
+#| fig-cap: "Ejecución agregada del gasto de inversión municipal: Cusco, Perú y resto del país."
+figura("fig6_comparacion_cusco_nacional.png")
+```
+
+Cusco alcanza una ejecución agregada de `r pct(cusco$ejecucion_global)`, superior a la nacional en `r num(cusco$diferencia_pp_vs_peru)` puntos porcentuales. El indicador nacional incluye Cusco, de forma que el resto del Perú es una referencia complementaria más estrictamente externa. El resultado corresponde al mismo ejercicio fiscal y definición de proyectos.
+
+## Desigualdad y curva de Lorenz
+
+El coeficiente de Gini de las transferencias totales de canon y regalías es `r num(gini_total,4)`, mientras que el per cápita alcanza `r num(gini_pc,4)`. Para la tasa municipal de ejecución, el Gini es `r num(gini_ejec,4)`. Se trata de desigualdad entre municipalidades (peso unitario), no de una medición de desigualdad entre hogares ni de los ingresos de las personas.
+
+```{r}
+#| label: fig-lorenz
+#| fig-cap: "Curvas de Lorenz de canon y regalías por habitante y tasa de ejecución."
+figura("fig1_curva_lorenz_gini.png")
+```
+
+## Mapa provincial y distribución de la ejecución
+
+La tasa provincial se estima mediante el cociente entre la suma del devengado y la suma del PIM de sus municipalidades. Se utiliza un shapefile de límites referenciales de INEI, elaborado mediante la disolución de geometrías en 13 provincias; su referencia cartográfica puede preceder a 2025, mientras los indicadores presupuestarios corresponden a ese año.
+
+```{r}
+#| label: fig-mapa
+#| fig-cap: "Tasa agregada de ejecución municipal por provincia de Cusco, año fiscal 2025."
+figura("fig5_mapa_ejecucion_provincial.png")
+```
+
+```{r}
+prov_orden <- prov[order(prov$tasa_ejecucion, decreasing=TRUE),]
+tabla(data.frame("Provincia"=prov_orden$provincia,
+ "Municipalidades"=prov_orden$n_municipalidades,
+ "Ejecución agregada"=pct(prov_orden$tasa_ejecucion),
+ "PIM (millones S/)"=millon(prov_orden$pim_soles),
+ "Devengado (millones S/)"=millon(prov_orden$devengado_soles),
+ check.names=FALSE),
+ "Ejecución presupuestaria por provincia; orden descendente.")
+```
+
+La provincia con mayor tasa agregada es `r top$provincia` (`r pct(top$tasa_ejecucion)`) y la menor es `r bajo$provincia` (`r pct(bajo$tasa_ejecucion)`). El contraste no implica que todas las municipalidades de una misma provincia tengan un desempeño similar.
+
+```{r}
+#| label: fig-cajas
+#| fig-cap: "Distribución municipal de las tasas de ejecución por provincia y tipo de municipalidad."
+figura("fig3_boxplot_ejecucion_provincias.png")
+```
+
+# Modelado econométrico
+
+## Diferencias de medias
+
+```{r}
+tabla(data.frame(
+ "Contraste"=test$contraste,
+ "Media grupo 1"=pct(test$media_1),
+ "Media grupo 2"=pct(test$media_2),
+ "Diferencia (pp)"=num(100*test$diferencia_medias),
+ "p Welch"=pval(test$p_valor_t_welch),
+ "p Mann-Whitney"=pval(test$p_valor_mann_whitney),
+ check.names=FALSE),
+ "Pruebas de hipótesis de diferencias entre grupos.")
+```
+
+Las pruebas de Welch y Mann-Whitney complementan los gráficos. Un valor p superior a 0.05 no permite rechazar la hipótesis nula al 5%; no demuestra que las tasas sean idénticas ni que no exista ninguna asociación económica. Los grupos están definidos por tipo municipal o mediana de los indicadores de canon y autonomía.
+
+## Regresiones y robustez
+
+```{r}
+resumen_mod <- mod[!duplicated(mod$modelo),c("modelo","r2","r2_ajustado","n_obs")]
+tabla(data.frame("Modelo"=resumen_mod$modelo,
+                 "R²"=pct(resumen_mod$r2),
+                 "R² ajustado"=pct(resumen_mod$r2_ajustado),
+                 "N"=resumen_mod$n_obs,check.names=FALSE),
+      "Ajuste de los cuatro modelos OLS.")
+```
+
+```{r}
+terminos <- c("log1p_canon_reg_pc","autonomia_fiscal","rdr_pc","ejec_corriente",
+              "ln_pim_inv_pc","tipo_muniProvincial",
+              "log1p_canon_reg_pc:autonomia_fiscal")
+m <- mod[mod$termino %in% terminos,]
+tabla(data.frame("Modelo"=m$modelo,"Variable"=m$termino,
+     "Coeficiente"=num(m$estimacion,6),
+     "EE robusto HC1"=num(m$error_est_robusto_HC1,6),
+     "p-valor"=pval(m$p_valor),check.names=FALSE),
+     "Coeficientes seleccionados; modelo principal y pruebas de robustez.")
+```
+
+La regresión simple arroja un coeficiente del canon per cápita de `r num(m1$estimacion,6)` (p = `r pval(m1$p_valor)`). No hay evidencia estadística de una asociación lineal simple al 5 %. Con controles, el coeficiente es `r num(m2$estimacion,6)` (p = `r pval(m2$p_valor)`); en esta especificación es positivo y significativo al 5 %, por lo que **no se respalda la dirección negativa prevista en H1**.
+
+La interacción entre el logaritmo del canon per cápita y la autonomía fiscal es `r num(m3$estimacion,6)` (p = `r pval(m3$p_valor)`). La asociación marginal estimada del canon depende de la autonomía fiscal. La interacción negativa modera la asociación positiva estimada en el modelo con controles; no basta para afirmar que se atenúa una penalización negativa del canon ni para interpretar la autonomía como un efecto causal.
+
+```{r}
+#| label: fig-dispersion
+#| fig-cap: "Relación descriptiva entre canon y regalías por habitante, ejecución y capacidad de gestión aproximada."
+figura("fig4_dispersion_h1_h2.png")
+```
+
+Las diferencias entre especificaciones son relevantes para la interpretación. La capacidad de gestión no se observa directamente y se aproxima mediante variables fiscales y administrativas. Los resultados pueden estar afectados por simultaneidad, variables omitidas, características de los proyectos y diferencias estructurales entre territorios.
+
+# Serie temporal y pronóstico de inversión
+
+## Variable temporal y entrenamiento
+
+Se utiliza la inversión bruta fija de los gobiernos locales de Cusco publicada por el BCRP (serie [RD14125DM](https://estadisticas.bcrp.gob.pe/estadisticas/series/mensuales/resultados/RD14125DM)), expresada en millones de soles. La consulta automatizada del API devolvió una respuesta inválida en intentos posteriores; por ello se conservó una transcripción de los 132 valores de la tabla pública verificable, en CSV, con el código de serie y periodo documentados.
+
+La variable del BCRP es un indicador monetario de inversión, no una tasa de ejecución del presupuesto del MEF. Las dos fuentes permiten enfoques complementarios, pero sus definiciones y redondeos pueden diferir; no se exige igualdad entre sus montos anuales.
+
+El periodo de entrenamiento comprende enero de 2015 a diciembre de 2024 (120 observaciones); enero a diciembre de 2025 (12 observaciones) se reserva para evaluación fuera de muestra. Luego se reestiman los modelos con toda la serie 2015–2025. El ejercicio constituye un pronóstico de 2026 con fecha de corte retrospectiva en diciembre de 2025; no se utilizan datos posteriores al corte.
+
+Se comparan tres modelos:
+
+- **Holt-Winters aditivo** con nivel, tendencia y estacionalidad mensual. El componente aditivo admite observaciones nulas.
+- **Tendencia con dummies mensuales**, estimada por MCO, con enero como categoría de referencia.
+- **Ingenuo estacional**, que utiliza el valor del mismo mes del año anterior como referencia.
+
+Las predicciones negativas se truncan a cero por interpretabilidad económica. En el periodo de prueba todos los valores reales son positivos, por lo que MAPE está definido.
+
+## Evaluación fuera de muestra
+
+$$
+RMSE=\sqrt{\frac{1}{n}\sum_{t=1}^{n}(y_t-\hat y_t)^2}
+$$
+
+$$
+MAPE=\frac{100}{n}\sum_{t=1}^{n}\left|\frac{y_t-\hat y_t}{y_t}\right|
+$$
+
+```{r}
+tabla(data.frame("Modelo"=comp$modelo,
+                 "RMSE (millones S/)"=num(comp$RMSE),
+                 "MAPE (%)"=num(comp$MAPE),check.names=FALSE),
+      "Evaluación de los pronósticos mensuales de 2025, fuera de muestra.")
+```
+
+```{r}
+#| label: fig-evaluacion
+#| fig-cap: "Pronósticos de prueba frente a los valores observados de 2025."
+figura("fig9_evaluacion_modelos.png")
+```
+
+Se adopta la regresión de tendencia y dummies como escenario principal por su menor RMSE (`r num(dummy$RMSE)` millones de soles), dado que interesa minimizar la desviación en unidades monetarias. Holt-Winters presenta un MAPE menor (`r num(hw$MAPE)` %) y se conserva como alternativa. El ingenuo estacional obtiene un MAPE de `r num(ingenuo$MAPE)` %. La evidencia muestra una disyuntiva entre métricas y errores considerables; no se presume alta capacidad de predicción ni se interpreta la diferencia entre modelos como un intervalo de confianza.
+
+## Proyección de los cuatro trimestres de 2026
+
+```{r}
+tabla(data.frame("Trimestre"=trim$trimestre,
+                 "Tendencia + dummies (millones S/)"=num(trim$modelo_principal),
+                 "Holt-Winters (millones S/)"=num(trim$holt_winters),
+                 check.names=FALSE),
+      "Pronóstico trimestral: suma de las proyecciones mensuales.")
+```
+
+```{r}
+#| label: fig-serie
+#| fig-cap: "Serie observada de inversión municipal 2015–2025 y escenarios de pronóstico 2026."
+figura("fig7_serie_pronostico.png")
+```
+
+```{r}
+#| label: fig-trimestre
+#| fig-cap: "Escenarios de pronóstico trimestral de inversión pública municipal en Cusco para 2026."
+figura("fig8_pronostico_trimestral.png")
+```
+
+El modelo principal proyecta **S/ `r num(total26,1)` millones** en 2026, frente a S/ `r num(totalhw,1)` millones del Holt-Winters. La suma de los valores mensuales publicados de 2025 es S/ `r num(total25,0)` millones; la proyección principal implica una variación aproximada de `r num(var26,1)` % frente a esa referencia. Los dos modelos sugieren una mayor concentración en el último trimestre, pero difieren sustancialmente en los niveles. La interpretación debe ser prudente y no confundir pronóstico con ejecución efectiva.
+
+# Conclusiones y recomendaciones de política económica
+
+## Conclusiones
+
+1. La ejecución agregada de los gobiernos locales de Cusco en 2025 (`r pct(cusco$ejecucion_global)`) supera a la del conjunto nacional en `r num(cusco$diferencia_pp_vs_peru)` puntos porcentuales. El desempeño territorial no es uniforme: existen diferencias entre provincias y municipios.
+2. La distribución de canon y regalías entre municipalidades es heterogénea. El Gini per cápita de `r num(gini_pc,4)` evidencia desigualdad territorial, aunque la dispersión de las tasas de ejecución es menos marcada.
+3. La relación simple entre canon per cápita y ejecución no resulta estadísticamente significativa. En el modelo múltiple, la asociación estimada es positiva; no respalda la dirección negativa de H1. La interacción con autonomía fiscal es negativa y significativa, lo cual revela heterogeneidad de la asociación, no un efecto causal demostrado de la gestión.
+4. El pronóstico de inversión a partir de la tendencia y estacionalidad sugiere un escenario de S/ `r num(total26,0)` millones para 2026, sujeto a una incertidumbre considerable. El mayor esfuerzo previsto hacia fin de año justifica prestar atención a la programación y secuencia de los proyectos.
+
+## Recomendaciones
+
+| Propuesta | Justificación y seguimiento |
+|---|---|
+| Asistencia técnica focalizada | Priorizar diagnósticos en provincias de menor ejecución, como `r bajo$provincia`, y revisar expedientes, contratación y gestión de riesgos. |
+| Programación y maduración temprana de proyectos | Evitar concentración excesiva de compromisos en fin de año; monitorear cronogramas, hitos físicos, certificación y devengado mensual. |
+| Fortalecer gestión municipal y transparencia | Mejorar el seguimiento y publicación de carteras de proyectos, adquisiciones y avances. La autonomía fiscal es una aproximación de gestión, no un criterio único de asignación. |
+| Seguimiento territorial de la distribución del canon | Monitorear capacidad de gasto y brechas de infraestructura junto con las transferencias per cápita, sin concluir que redistribuir recursos por sí solo garantiza ejecución. |
+| Actualización del pronóstico | Incorporar nuevos datos y revaluar errores periódicamente; preparar presupuestos con escenarios alternativos en vez de usar un único pronóstico como certeza. |
+
+## Alcance y limitaciones
+
+La información transversal de un solo año no identifica impactos causales. La capacidad de gestión se aproxima con indicadores fiscales; pueden persistir determinantes no observados y dependencia territorial. Las tasas de ejecución miden avance financiero, no calidad ni impacto físico de los proyectos. Los pronósticos utilizan una serie monetaria histórica y no incorporan explícitamente inflación, shocks futuros o cambios en reglas de transferencias. El error fuera de muestra y la diferencia entre modelos deben acompañar cualquier uso del pronóstico.
+
+# Fuentes y reproducibilidad
+
+- Ministerio de Economía y Finanzas. [Datos Abiertos de ingreso y gasto público](https://www.mef.gob.pe/).
+- Instituto Nacional de Estadística e Informática. [Población y estadísticas territoriales](https://www.inei.gob.pe/).
+- Geoperu. [Documentación de la función de cartografía](https://search.r-project.org/CRAN/refmans/geoperu/html/get_geo_peru.html), basada en información geográfica de INEI.
+- Banco Central de Reserva del Perú. [BCRPData: inversión bruta fija de gobiernos locales, Cusco, RD14125DM](https://estadisticas.bcrp.gob.pe/estadisticas/series/mensuales/resultados/RD14125DM).
+
+El repositorio conserva los originales en `data_raw/`, la base consolidada en `data_clean/`, los scripts en `scripts/`, la bitácora, el diccionario de variables y los resultados en `outputs/`. Para regenerar las tablas y figuras desde la raíz del proyecto se usan los scripts en su orden lógico:
+
+1. `fase1_canon_ejecucion.R` (reconstrucción completa) o `actualizar_poblacion_2025.R` (actualización rápida de la base anterior).
+2. `fase2_canon_ejecucion.R`.
+3. `mapa_provincial_cusco.R` y `comparacion_nacional.R`.
+4. `fase3_pronostico.R`.
+5. Renderizar este documento Quarto, que integra automáticamente las tablas y figuras vigentes.
+
+La carpeta `outputs FASE 2/` y los respaldos de la entrega anterior no se usan para este informe final.

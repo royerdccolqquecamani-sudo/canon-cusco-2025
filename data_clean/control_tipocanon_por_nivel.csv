@@ -1,0 +1,22 @@
+tipo_canon,nivel_gob,N
+Canon forestal,Local,222
+Canon gasifero,Local,1029
+Canon hidroenergetico,Local,475
+Canon minero,Local,594
+Canon pesquero,Local,3
+No canon,Local,8759
+Otros rubro 18,Local,1426
+Canon forestal,Nacional/otro,6
+Canon gasifero,Nacional/otro,34
+Canon hidroenergetico,Nacional/otro,15
+Canon minero,Nacional/otro,19
+Canon pesquero,Nacional/otro,0
+No canon,Nacional/otro,183
+Otros rubro 18,Nacional/otro,20
+Canon forestal,Regional,3
+Canon gasifero,Regional,105
+Canon hidroenergetico,Regional,13
+Canon minero,Regional,28
+Canon pesquero,Regional,0
+No canon,Regional,712
+Otros rubro 18,Regional,178

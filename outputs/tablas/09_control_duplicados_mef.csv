@@ -1,0 +1,5 @@
+control,resultado
+filas_pais_archivo_original,2807176
+filas_completas_identicas_cusco,0
+filas_identicas_en_columnas_seleccionadas_cusco,31622
+decision,Conservar filas; duplicacion aparente al omitir dimensiones del registro

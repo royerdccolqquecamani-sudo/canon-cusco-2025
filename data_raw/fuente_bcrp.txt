@@ -1,0 +1,5 @@
+Fuente: Banco Central de Reserva del Peru
+Serie: RD14125DM
+Periodo: enero 2015 - diciembre 2025
+Unidad: millones de soles
+Extraccion: tabla oficial ante error del API

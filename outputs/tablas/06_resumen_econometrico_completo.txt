@@ -1,0 +1,123 @@
+====================================================================
+RESUMEN ECONOMETRICO - FASE 2 (CUSCO 2025, N = 116 MUNICIPALIDADES)
+====================================================================
+
+--- PRUEBA DE PROPORCIONES (META >= 85% EJECUCION) ---
+
+	2-sample test for equality of proportions with
+	continuity correction
+
+data:  tab_prop[, 2] out of rowSums(tab_prop)
+X-squared = 0.00000000000000000000000000000068, df = 1,
+p-value = 1
+alternative hypothesis: two.sided
+95 percent confidence interval:
+ -0.2162  0.1817
+sample estimates:
+prop 1 prop 2 
+0.5172 0.5345 
+
+
+--- MODELO 1: REGRESION SIMPLE (H1) ---
+
+t test of coefficients:
+
+                   Estimate Std. Error t value
+(Intercept)         0.81167    0.09922    8.18
+log1p_canon_reg_pc  0.00228    0.01347    0.17
+                           Pr(>|t|)    
+(Intercept)        0.00000000000045 ***
+log1p_canon_reg_pc             0.87    
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+R2: 0.0002259 
+
+--- MODELO 2: REGRESION MULTIPLE CON CONTROLES Y PROXIES (H1) ---
+
+t test of coefficients:
+
+                       Estimate  Std. Error t value Pr(>|t|)
+(Intercept)          0.66912087  0.37683405    1.78   0.0786
+log1p_canon_reg_pc   0.08794030  0.03922510    2.24   0.0270
+autonomia_fiscal     0.10482468  0.14842201    0.71   0.4816
+rdr_pc               0.00000982  0.00001744    0.56   0.5748
+ejec_corriente       0.40220368  0.20503451    1.96   0.0524
+ln_n_proyectos       0.00847264  0.05154977    0.16   0.8698
+ln_poblacion        -0.00380075  0.03271134   -0.12   0.9077
+tipo_muniProvincial -0.05744606  0.04229955   -1.36   0.1773
+ln_pim_inv_pc       -0.10982309  0.03508671   -3.13   0.0023
+                      
+(Intercept)         . 
+log1p_canon_reg_pc  * 
+autonomia_fiscal      
+rdr_pc                
+ejec_corriente      . 
+ln_n_proyectos        
+ln_poblacion          
+tipo_muniProvincial   
+ln_pim_inv_pc       **
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+R2: 0.2155 | R2 Ajustado: 0.1568 
+
+--- MODELO 3: REGRESION CON INTERACCION CAPACIDAD DE GESTION (H2) ---
+
+t test of coefficients:
+
+                                      Estimate Std. Error
+(Intercept)                          0.6646218  0.3868883
+log1p_canon_reg_pc                   0.1023248  0.0408247
+autonomia_fiscal                     2.4844919  0.8151316
+rdr_pc                               0.0000373  0.0000168
+ejec_corriente                       0.4512280  0.2043684
+ln_n_proyectos                       0.0126014  0.0523338
+ln_poblacion                        -0.0126315  0.0323423
+tipo_muniProvincial                 -0.0571794  0.0417917
+ln_pim_inv_pc                       -0.1199531  0.0342003
+log1p_canon_reg_pc:autonomia_fiscal -0.3655909  0.1233823
+                                    t value Pr(>|t|)    
+(Intercept)                            1.72  0.08874 .  
+log1p_canon_reg_pc                     2.51  0.01371 *  
+autonomia_fiscal                       3.05  0.00291 ** 
+rdr_pc                                 2.22  0.02889 *  
+ejec_corriente                         2.21  0.02940 *  
+ln_n_proyectos                         0.24  0.81018    
+ln_poblacion                          -0.39  0.69691    
+tipo_muniProvincial                   -1.37  0.17414    
+ln_pim_inv_pc                         -3.51  0.00067 ***
+log1p_canon_reg_pc:autonomia_fiscal   -2.96  0.00376 ** 
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+R2: 0.2382 | R2 Ajustado: 0.1736 
+
+--- MODELO 4: ROBUSTEZ CON GENERICA 2.6 ---
+
+t test of coefficients:
+
+                       Estimate  Std. Error t value Pr(>|t|)
+(Intercept)          0.62244543  0.37278461    1.67   0.0979
+log1p_canon_reg_pc   0.08824061  0.03861548    2.29   0.0243
+autonomia_fiscal     0.10577754  0.14819535    0.71   0.4769
+rdr_pc               0.00000922  0.00001738    0.53   0.5970
+ejec_corriente       0.42201027  0.20639887    2.04   0.0433
+ln_n_proyectos       0.00571687  0.05025688    0.11   0.9096
+ln_poblacion        -0.00178543  0.03197089   -0.06   0.9556
+tipo_muniProvincial -0.05709014  0.04218546   -1.35   0.1788
+ln_pim_inv_pc       -0.10755915  0.03502107   -3.07   0.0027
+                      
+(Intercept)         . 
+log1p_canon_reg_pc  * 
+autonomia_fiscal      
+rdr_pc                
+ejec_corriente      * 
+ln_n_proyectos        
+ln_poblacion          
+tipo_muniProvincial   
+ln_pim_inv_pc       **
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+R2: 0.2139 | R2 Ajustado: 0.1551 

@@ -1,0 +1,7 @@
+Cartografia de referencia: INEI, descargada mediante geoperu::get_geo_peru.
+Version del paquete: 0.0.1
+Fecha de descarga: 2026-12-29
+Poligonos distritales descargados: 112
+Geometrias disueltas a 13 provincias; tasas de 2025 calculadas con los 116 distritos.
+Limites referenciales; la fecha de referencia de las geometrias depende de la fuente.
+https://search.r-project.org/CRAN/refmans/geoperu/html/get_geo_peru.html
